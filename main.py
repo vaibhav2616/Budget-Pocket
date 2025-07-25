@@ -158,3 +158,47 @@ class BudgetDB:
             finally:
                 conn.close()
 
+    def get_summary(self, month: str | None = None) -> dict[str, Any]:
+        where_sql, params = self._build_filters(None, None, month)
+        totals_sql = f"""
+            SELECT
+                COALESCE(SUM(CASE WHEN tx_type = 'income' THEN amount ELSE 0 END), 0) AS total_income,
+                COALESCE(SUM(CASE WHEN tx_type = 'expense' THEN amount ELSE 0 END), 0) AS total_expenses
+            FROM transactions
+            {where_sql}
+        """
+        expense_where = f"{where_sql} {'AND' if where_sql else 'WHERE'} tx_type = 'expense'"
+        cat_sql = f"""
+            SELECT category, ROUND(SUM(amount), 2) AS total
+            FROM transactions
+            {expense_where}
+            GROUP BY category
+            ORDER BY total DESC
+        """
+        with self._lock:
+            conn = self._connect()
+            try:
+                totals = conn.execute(totals_sql, params).fetchone()
+                cat_rows = conn.execute(cat_sql, params).fetchall()
+            finally:
+                conn.close()
+
+        total_income = round(float(totals["total_income"]), 2)
+        total_expenses = round(float(totals["total_expenses"]), 2)
+        net_balance = round(total_income - total_expenses, 2)
+
+        breakdown = []
+        for row in cat_rows:
+            amount = float(row["total"])
+            percent = round((amount / total_expenses) * 100, 1) if total_expenses > 0 else 0.0
+            breakdown.append(
+                {"category": row["category"], "total": amount, "percent": percent}
+            )
+
+        return {
+            "total_income": total_income,
+            "total_expenses": total_expenses,
+            "net_balance": net_balance,
+            "expense_by_category": breakdown,
+        }
+
