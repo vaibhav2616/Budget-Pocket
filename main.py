@@ -137,3 +137,24 @@ class BudgetDB:
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         return where_sql, params
 
+    def list_transactions(
+        self,
+        tx_type: TxType | None = None,
+        category: str | None = None,
+        month: str | None = None,
+    ) -> list[dict[str, Any]]:
+        where_sql, params = self._build_filters(tx_type, category, month)
+        sql = f"""
+            SELECT id, tx_type, category, ROUND(amount, 2) AS amount, note, tx_date, created_at
+            FROM transactions
+            {where_sql}
+            ORDER BY tx_date DESC, id DESC
+        """
+        with self._lock:
+            conn = self._connect()
+            try:
+                rows = conn.execute(sql, params).fetchall()
+                return [dict(r) for r in rows]
+            finally:
+                conn.close()
+
