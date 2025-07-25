@@ -74,3 +74,66 @@ class TransactionOut(BaseModel):
     created_at: str
 
 
+class BudgetDB:
+    """SQLite repository using parameterized SQL queries."""
+
+    def __init__(self, db_path: Path = DEFAULT_DB_PATH) -> None:
+        self.db_path = Path(db_path)
+        self._lock = threading.Lock()
+        self._init_schema()
+
+    def _connect(self) -> sqlite3.Connection:
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    def _init_schema(self) -> None:
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._lock:
+            conn = self._connect()
+            try:
+                conn.execute(
+                    """
+                    CREATE TABLE IF NOT EXISTS transactions (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        tx_type TEXT NOT NULL CHECK (tx_type IN ('income', 'expense')),
+                        category TEXT NOT NULL,
+                        amount REAL NOT NULL CHECK (amount > 0),
+                        note TEXT NOT NULL DEFAULT '',
+                        tx_date TEXT NOT NULL,
+                        created_at TEXT NOT NULL
+                    )
+                    """
+                )
+                existing = conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0]
+                if existing == 0:
+                    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    conn.executemany(
+                        """
+                        INSERT INTO transactions (tx_type, category, amount, note, tx_date, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        [(t, c, a, n, d, now) for (t, c, a, n, d) in SEED_TRANSACTIONS],
+                    )
+                conn.commit()
+            finally:
+                conn.close()
+
+    @staticmethod
+    def _build_filters(
+        tx_type: str | None, category: str | None, month: str | None
+    ) -> tuple[str, list[Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if tx_type:
+            clauses.append("tx_type = ?")
+            params.append(tx_type)
+        if category:
+            clauses.append("LOWER(category) = LOWER(?)")
+            params.append(category.strip())
+        if month:
+            clauses.append("substr(tx_date, 1, 7) = ?")
+            params.append(month.strip())
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        return where_sql, params
+
