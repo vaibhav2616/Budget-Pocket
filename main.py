@@ -202,3 +202,60 @@ class BudgetDB:
             "expense_by_category": breakdown,
         }
 
+    def create_transaction(self, payload: TransactionIn) -> dict[str, Any]:
+        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        amount = round(payload.amount, 2)
+        with self._lock:
+            conn = self._connect()
+            try:
+                cursor = conn.execute(
+                    """
+                    INSERT INTO transactions (tx_type, category, amount, note, tx_date, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    """,
+                    (payload.tx_type, payload.category, amount, payload.note, payload.tx_date, now),
+                )
+                conn.commit()
+                row = conn.execute(
+                    "SELECT id, tx_type, category, ROUND(amount, 2) AS amount, note, tx_date, created_at FROM transactions WHERE id = ?",
+                    (cursor.lastrowid,),
+                ).fetchone()
+                return dict(row)
+            finally:
+                conn.close()
+
+    def update_transaction(self, tx_id: int, payload: TransactionIn) -> dict[str, Any] | None:
+        amount = round(payload.amount, 2)
+        with self._lock:
+            conn = self._connect()
+            try:
+                cursor = conn.execute(
+                    """
+                    UPDATE transactions
+                    SET tx_type = ?, category = ?, amount = ?, note = ?, tx_date = ?
+                    WHERE id = ?
+                    """,
+                    (payload.tx_type, payload.category, amount, payload.note, payload.tx_date, tx_id),
+                )
+                conn.commit()
+                if cursor.rowcount == 0:
+                    return None
+                row = conn.execute(
+                    "SELECT id, tx_type, category, ROUND(amount, 2) AS amount, note, tx_date, created_at FROM transactions WHERE id = ?",
+                    (tx_id,),
+                ).fetchone()
+                return dict(row)
+            finally:
+                conn.close()
+
+    def delete_transaction(self, tx_id: int) -> bool:
+        with self._lock:
+            conn = self._connect()
+            try:
+                cursor = conn.execute("DELETE FROM transactions WHERE id = ?", (tx_id,))
+                conn.commit()
+                return cursor.rowcount > 0
+            finally:
+                conn.close()
+
+
