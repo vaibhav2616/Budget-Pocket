@@ -42,6 +42,66 @@
       </div>
     </section>
 
+    <div class="layout-grid">
+      <!-- Left: Add Transaction & Category Breakdown -->
+      <div class="left-stack">
+        <section class="card">
+          <h2>Record Transaction</h2>
+          <form id="tx-form" class="stack-form">
+            <div class="two-col">
+              <label>
+                Type
+                <select id="tx-type">
+                  <option value="expense" selected>Expense</option>
+                  <option value="income">Income</option>
+                </select>
+              </label>
+              <label>
+                Amount (₹)
+                <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="250.00" required />
+              </label>
+            </div>
+            <div class="two-col">
+              <label>
+                Category
+                <input type="text" id="tx-category" maxlength="40" placeholder="e.g. Groceries" required />
+              </label>
+              <label>
+                Date
+                <input type="date" id="tx-date" required />
+              </label>
+            </div>
+            <label>
+              Note
+              <input type="text" id="tx-note" maxlength="200" placeholder="Optional description..." />
+            </label>
+            <button type="submit" class="btn btn-primary">Save Transaction</button>
+            <p id="form-feedback" class="feedback" role="status"></p>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Expense Breakdown</h2>
+          <p class="hint">Aggregated by SQLite <code>GROUP BY category</code></p>
+          <div id="breakdown-chart" class="breakdown-list"></div>
+        </section>
+      </div>
+
+      <!-- Right: Ledger Table -->
+      <section class="card">
+        <div class="ledger-header">
+          <h2>Transaction Ledger</h2>
+          <select id="type-filter" aria-label="Filter by transaction type">
+            <option value="">All types</option>
+            <option value="income">Income only</option>
+            <option value="expense">Expenses only</option>
+          </select>
+        </div>
+        <div id="tx-list" class="tx-list"></div>
+      </section>
+    </div>
   </div>
+
+  <script src="/static/app.js"></script>
 </body>
 </html>
