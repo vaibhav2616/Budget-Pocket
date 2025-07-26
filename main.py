@@ -259,3 +259,40 @@ class BudgetDB:
                 conn.close()
 
 
+def create_app(db: BudgetDB | None = None) -> FastAPI:
+    active_db = db or BudgetDB()
+
+    app = FastAPI(
+        title="Budget Pocket API",
+        description="Beginner Foundation Level 3: FastAPI + SQLite + Aggregation Queries.",
+        version="1.0.0",
+    )
+
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    def serve_home() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/api/transactions")
+    def list_transactions(
+        tx_type: TxType | None = Query(default=None),
+        category: str | None = Query(default=None),
+        month: str | None = Query(default=None),
+    ) -> dict[str, Any]:
+        if month and not MONTH_PATTERN.match(month.strip()):
+            raise HTTPException(status_code=422, detail="Month must use YYYY-MM format.")
+        items = active_db.list_transactions(tx_type=tx_type, category=category, month=month)
+        return {"transactions": items, "count": len(items)}
+
+    @app.get("/api/summary")
+    def get_summary(month: str | None = Query(default=None)) -> dict[str, Any]:
+        if month and not MONTH_PATTERN.match(month.strip()):
+            raise HTTPException(status_code=422, detail="Month must use YYYY-MM format.")
+        return active_db.get_summary(month=month)
+
+
+    return app
+
+
+app = create_app()
