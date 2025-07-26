@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Pocket — FastAPI + SQLite</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div>
+        <span class="badge">Level 3 • FastAPI + SQLite Analytics</span>
+        <h1>Budget Pocket</h1>
+        <p class="subtitle">
+          Learn relational SQLite queries, <code>GROUP BY</code> aggregation, and responsive data visualization.
+        </p>
+      </div>
+      <div class="top-controls">
+        <label class="inline-label">
+          Month
+          <input type="month" id="month-filter" />
+        </label>
+        <button type="button" id="clear-month-btn" class="btn btn-secondary">All Time</button>
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-secondary">API Docs ↗</a>
+      </div>
+    </header>
+
+    <!-- Summary Metrics -->
+    <section class="summary-grid">
+      <div class="card metric-card">
+        <span class="metric-label">Net Balance</span>
+        <strong id="net-balance" class="metric-value">₹0.00</strong>
+      </div>
+      <div class="card metric-card income">
+        <span class="metric-label">Total Income</span>
+        <strong id="total-income" class="metric-value">₹0.00</strong>
+      </div>
+      <div class="card metric-card expense">
+        <span class="metric-label">Total Expenses</span>
+        <strong id="total-expenses" class="metric-value">₹0.00</strong>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>
