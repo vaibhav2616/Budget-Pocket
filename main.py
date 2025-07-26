@@ -291,6 +291,26 @@ def create_app(db: BudgetDB | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail="Month must use YYYY-MM format.")
         return active_db.get_summary(month=month)
 
+    @app.post(
+        "/api/transactions",
+        response_model=TransactionOut,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def create_transaction(payload: TransactionIn) -> dict[str, Any]:
+        return active_db.create_transaction(payload)
+
+    @app.put("/api/transactions/{tx_id}", response_model=TransactionOut)
+    def update_transaction(tx_id: int, payload: TransactionIn) -> dict[str, Any]:
+        updated = active_db.update_transaction(tx_id, payload)
+        if updated is None:
+            raise HTTPException(status_code=404, detail="Transaction not found")
+        return updated
+
+    @app.delete("/api/transactions/{tx_id}")
+    def delete_transaction(tx_id: int) -> dict[str, Any]:
+        if not active_db.delete_transaction(tx_id):
+            raise HTTPException(status_code=404, detail="Transaction not found")
+        return {"deleted": True, "id": tx_id}
 
     return app
 
