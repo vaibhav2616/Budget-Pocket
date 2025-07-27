@@ -4,6 +4,8 @@
 
 A personal income and expense tracker powered by **FastAPI** and **SQLite (`sqlite3`)**, built to teach relational databases, parameterized SQL queries, and backend data aggregation.
 
+![Budget Pocket Preview](preview.png)
+
 ## What You Will Learn
 
 - Creating SQLite tables with `CHECK` constraints
