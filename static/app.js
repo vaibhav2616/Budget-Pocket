@@ -40,3 +40,41 @@ async function apiJson(url, options = {}) {
   return data;
 }
 
+function renderBreakdown(items) {
+  el.breakdownChart.innerHTML = "";
+  if (items.length === 0) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "No expenses recorded for this range.";
+    el.breakdownChart.appendChild(p);
+    return;
+  }
+
+  for (const item of items) {
+    const row = document.createElement("div");
+    row.className = "bar-row";
+
+    const meta = document.createElement("div");
+    meta.className = "bar-meta";
+
+    const label = document.createElement("span");
+    label.textContent = item.category;
+
+    const val = document.createElement("span");
+    val.textContent = `${formatMoney(item.total)} (${item.percent}%)`;
+
+    meta.append(label, val);
+
+    const track = document.createElement("div");
+    track.className = "bar-track";
+
+    const fill = document.createElement("div");
+    fill.className = "bar-fill";
+    fill.style.width = `${Math.min(item.percent, 100)}%`;
+
+    track.appendChild(fill);
+    row.append(meta, track);
+    el.breakdownChart.appendChild(row);
+  }
+}
+
